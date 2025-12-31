@@ -6,6 +6,7 @@ from rest_framework import viewsets, generics, status, throttling
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
+from django.db import models
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 
@@ -208,5 +209,3 @@ class SearchView(generics.GenericAPIView):
         })
 
 
-# Import models for Q objects
-from django.db import models

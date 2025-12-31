@@ -1,4 +1,4 @@
-## 2025-12-23 - [Privilege Escalation in Mock Logic]
-**Vulnerability:** The `INNVerificationView` in `apps.accounts` contained a mock implementation that accepted *any* 9-digit INN and verified the user as a "Business" account.
-**Learning:** Mock implementations often prioritize convenience (accepting anything) over security, which can be dangerous if the mock logic leaks into environments where security testing occurs, or if developers rely on it and assume validation is happening elsewhere. Even mocks should fail securely by default.
-**Prevention:** Always implement "allowlists" for mocks instead of "allow all". Ensure mocks return errors for unknown inputs, mirroring the behavior of real strict APIs.
+## 2025-12-31 - [Mock Logic in Production]
+**Vulnerability:** The `INNVerificationView` mock logic (used for development verification) was accessible in production environments because it lacked a `DEBUG` mode check. This allowed any user to verify as a business using hardcoded test INNs.
+**Learning:** Development shortcuts (mocks) often leak into production if not explicitly guarded. Relying on "I'll replace this later" comments is insufficient.
+**Prevention:** Always wrap mock/debug logic in `if settings.DEBUG:` blocks or use dependency injection to swap implementations based on environment.
