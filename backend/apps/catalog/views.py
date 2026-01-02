@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
+from django.db.models import F
 
 from .models import Category, Brand, Product
 from .serializers import (
@@ -101,9 +102,17 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
         instance = self.get_object()
         
         # Increment view count
-        instance.view_count += 1
+        # Security: Use F() expression to prevent race conditions during concurrent updates.
+        # Note: This is a "write-on-read" operation which can be a DoS vector.
+        # For high-traffic production, consider moving this to a background task (Celery)
+        # or using a specialized analytics service/Redis to batch updates.
+        instance.view_count = F('view_count') + 1
         instance.save(update_fields=['view_count'])
         
+        # Refresh instance to get the updated value because the serializer
+        # expects an integer, but instance.view_count is currently an F() expression.
+        instance.refresh_from_db()
+
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
     
