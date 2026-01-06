@@ -5,9 +5,17 @@ Uses PostgreSQL, Redis, and production-grade configuration.
 
 import os
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from .base import *
 
 DEBUG = False
+
+# Ensure SECRET_KEY is secure in production
+if SECRET_KEY.startswith('django-insecure-') or SECRET_KEY == 'django-insecure-dev-key-change-in-production':
+    raise ImproperlyConfigured(
+        "SECRET_KEY is set to an insecure default. "
+        "You must set the SECRET_KEY environment variable in production."
+    )
 
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',')
 
