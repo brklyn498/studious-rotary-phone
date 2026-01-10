@@ -1,6 +1,8 @@
 from rest_framework.test import APITestCase
 from rest_framework import status
 from django.contrib.auth import get_user_model
+from django.test import override_settings
+from django.conf import settings
 from apps.accounts.models import BusinessProfile
 
 User = get_user_model()
@@ -16,6 +18,7 @@ class INNVerificationSecurityTest(APITestCase):
         )
         self.url = '/api/v1/auth/verify-inn/'
 
+    @override_settings(DEBUG=True, MIDDLEWARE=[m for m in settings.MIDDLEWARE if m != 'debug_toolbar.middleware.DebugToolbarMiddleware'])
     def test_random_inn_rejected(self):
         """
         Security Test: Verify that random INNs are rejected.
@@ -40,6 +43,7 @@ class INNVerificationSecurityTest(APITestCase):
         # The view uses update_or_create only if mock_response is not None.
         self.assertFalse(BusinessProfile.objects.filter(user=self.user).exists())
 
+    @override_settings(DEBUG=True, MIDDLEWARE=[m for m in settings.MIDDLEWARE if m != 'debug_toolbar.middleware.DebugToolbarMiddleware'])
     def test_valid_mock_inn_accepted(self):
         """
         Functional Test: Verify that the specific mock INNs still work.
@@ -63,3 +67,20 @@ class INNVerificationSecurityTest(APITestCase):
         profile = BusinessProfile.objects.get(user=self.user)
         self.assertEqual(profile.inn, valid_inn)
         self.assertEqual(profile.company_name, 'ООО "АгроТех Ферма"')
+
+    @override_settings(DEBUG=False)
+    def test_mock_inn_rejected_in_production(self):
+        """
+        Security Test: Verify that mock INNs are REJECTED in Production.
+        """
+        self.client.force_authenticate(user=self.user)
+
+        # Use a KNOWN mock INN
+        valid_inn = '123456789'
+
+        data = {'inn': valid_inn}
+        response = self.client.post(self.url, data)
+
+        # Should be 503 Service Unavailable
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(response.data['error'], 'Сервис верификации временно недоступен.')
