@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework_simplejwt.views import TokenObtainPairView
 from django.utils import timezone
+from django.conf import settings
 
 from .models import User, Region, BusinessProfile
 from .serializers import (
@@ -110,6 +111,13 @@ class INNVerificationView(generics.GenericAPIView):
         
         inn = serializer.validated_data['inn']
         
+        # Security: Disable mock implementation in production
+        if not settings.DEBUG:
+            return Response(
+                {'error': 'Real Soliq.uz integration not implemented yet.'},
+                status=status.HTTP_501_NOT_IMPLEMENTED
+            )
+
         # MOCK: Simulate Soliq.uz API response
         # In production, call real API here
         mock_response = self._mock_soliq_verification(inn)
