@@ -1,7 +1,7 @@
 from rest_framework.test import APITestCase
 from rest_framework import status
 from django.contrib.auth import get_user_model
-from apps.accounts.models import BusinessProfile
+from django.test import override_settings
 
 User = get_user_model()
 
@@ -16,6 +16,20 @@ class INNVerificationSecurityTest(APITestCase):
         )
         self.url = '/api/v1/auth/verify-inn/'
 
+    @override_settings(
+        DEBUG=True,
+        MIDDLEWARE=[
+            'django.middleware.security.SecurityMiddleware',
+            'corsheaders.middleware.CorsMiddleware',
+            'django.contrib.sessions.middleware.SessionMiddleware',
+            'django.middleware.locale.LocaleMiddleware',
+            'django.middleware.common.CommonMiddleware',
+            'django.middleware.csrf.CsrfViewMiddleware',
+            'django.contrib.auth.middleware.AuthenticationMiddleware',
+            'django.contrib.messages.middleware.MessageMiddleware',
+            'django.middleware.clickjacking.XFrameOptionsMiddleware',
+        ]
+    )
     def test_random_inn_rejected(self):
         """
         Security Test: Verify that random INNs are rejected.
@@ -38,8 +52,23 @@ class INNVerificationSecurityTest(APITestCase):
 
         # No profile should be created (or at least not verified/linked if we look at db)
         # The view uses update_or_create only if mock_response is not None.
+        from apps.accounts.models import BusinessProfile
         self.assertFalse(BusinessProfile.objects.filter(user=self.user).exists())
 
+    @override_settings(
+        DEBUG=True,
+        MIDDLEWARE=[
+            'django.middleware.security.SecurityMiddleware',
+            'corsheaders.middleware.CorsMiddleware',
+            'django.contrib.sessions.middleware.SessionMiddleware',
+            'django.middleware.locale.LocaleMiddleware',
+            'django.middleware.common.CommonMiddleware',
+            'django.middleware.csrf.CsrfViewMiddleware',
+            'django.contrib.auth.middleware.AuthenticationMiddleware',
+            'django.contrib.messages.middleware.MessageMiddleware',
+            'django.middleware.clickjacking.XFrameOptionsMiddleware',
+        ]
+    )
     def test_valid_mock_inn_accepted(self):
         """
         Functional Test: Verify that the specific mock INNs still work.
@@ -60,6 +89,7 @@ class INNVerificationSecurityTest(APITestCase):
         self.assertEqual(self.user.user_type, User.UserType.BUSINESS)
 
         # Profile should exist and be correct
+        from apps.accounts.models import BusinessProfile
         profile = BusinessProfile.objects.get(user=self.user)
         self.assertEqual(profile.inn, valid_inn)
         self.assertEqual(profile.company_name, 'ООО "АгроТех Ферма"')
