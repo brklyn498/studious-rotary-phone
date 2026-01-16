@@ -1,11 +1,26 @@
 from rest_framework.test import APITestCase
 from rest_framework import status
 from django.contrib.auth import get_user_model
+from django.test import override_settings
 from apps.accounts.models import BusinessProfile
 
 User = get_user_model()
 
 
+@override_settings(
+    DEBUG=True,
+    MIDDLEWARE=[
+        'django.middleware.security.SecurityMiddleware',
+        'corsheaders.middleware.CorsMiddleware',
+        'django.contrib.sessions.middleware.SessionMiddleware',
+        'django.middleware.locale.LocaleMiddleware',
+        'django.middleware.common.CommonMiddleware',
+        'django.middleware.csrf.CsrfViewMiddleware',
+        'django.contrib.auth.middleware.AuthenticationMiddleware',
+        'django.contrib.messages.middleware.MessageMiddleware',
+        'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    ]
+)
 class INNVerificationSecurityTest(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -63,3 +78,31 @@ class INNVerificationSecurityTest(APITestCase):
         profile = BusinessProfile.objects.get(user=self.user)
         self.assertEqual(profile.inn, valid_inn)
         self.assertEqual(profile.company_name, 'ООО "АгроТех Ферма"')
+
+
+@override_settings(DEBUG=False)
+class INNVerificationProductionTest(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='hacker',
+            password='testpassword123',
+            email='hacker@example.com',
+            user_type=User.UserType.GUEST
+        )
+        self.url = '/api/v1/auth/verify-inn/'
+
+    def test_mock_inn_disabled_in_production(self):
+        """
+        Security Test: Verify that mock verification is DISABLED in production.
+        """
+        self.client.force_authenticate(user=self.user)
+
+        # Using the known mock INN
+        valid_mock_inn = '123456789'
+
+        data = {'inn': valid_mock_inn}
+        response = self.client.post(self.url, data)
+
+        # Verify that it is BLOCKED
+        self.assertEqual(response.status_code, status.HTTP_501_NOT_IMPLEMENTED)
+        self.assertEqual(response.data['error'], 'Real Soliq integration not implemented')
