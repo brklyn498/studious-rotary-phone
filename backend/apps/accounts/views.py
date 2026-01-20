@@ -6,6 +6,7 @@ from rest_framework import viewsets, generics, status, throttling
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework_simplejwt.views import TokenObtainPairView
+from django.conf import settings
 from django.utils import timezone
 
 from .models import User, Region, BusinessProfile
@@ -109,6 +110,13 @@ class INNVerificationView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
         
         inn = serializer.validated_data['inn']
+
+        # Sentinel: Disable mock verification in production
+        if not settings.DEBUG:
+            return Response(
+                {'error': 'Verification service unavailable in production.'},
+                status=status.HTTP_501_NOT_IMPLEMENTED
+            )
         
         # MOCK: Simulate Soliq.uz API response
         # In production, call real API here
