@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework_simplejwt.views import TokenObtainPairView
 from django.utils import timezone
+from django.conf import settings
 
 from .models import User, Region, BusinessProfile
 from .serializers import (
@@ -105,6 +106,12 @@ class INNVerificationView(generics.GenericAPIView):
     throttle_scope = 'verification'
     
     def post(self, request):
+        # Security: Disable mock verification in production
+        if not settings.DEBUG:
+            return Response({
+                'error': 'Сервис верификации недоступен в production режиме'
+            }, status=status.HTTP_501_NOT_IMPLEMENTED)
+
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
