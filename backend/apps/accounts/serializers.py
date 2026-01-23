@@ -126,6 +126,10 @@ class UserCreateSerializer(serializers.ModelSerializer):
             if len(inn) != 9:
                 raise serializers.ValidationError({'inn': 'ИНН должен состоять из 9 цифр.'})
 
+            # Security: Check for uniqueness
+            if BusinessProfile.objects.filter(inn=inn).exists():
+                raise serializers.ValidationError({'inn': 'Этот ИНН уже зарегистрирован.'})
+
         return data
     
     def create(self, validated_data):
