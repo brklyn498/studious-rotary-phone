@@ -2,6 +2,7 @@
 Views for accounts app.
 """
 
+from django.shortcuts import get_object_or_404
 from rest_framework import viewsets, generics, status, throttling
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
@@ -74,21 +75,16 @@ class BusinessProfileView(generics.RetrieveUpdateAPIView):
     """
     API endpoint for business profile.
     GET /api/v1/users/me/business/ - Get business profile
-    POST /api/v1/users/me/business/ - Create/update business profile
+    PATCH /api/v1/users/me/business/ - Update business profile
+
+    Note: Profiles are created via registration or verification (INN),
+    not via this endpoint.
     """
     serializer_class = BusinessProfileSerializer
     permission_classes = [IsAuthenticated]
     
     def get_object(self):
-        profile, created = BusinessProfile.objects.get_or_create(
-            user=self.request.user,
-            defaults={
-                'inn': '',
-                'company_name': '',
-                'legal_address': ''
-            }
-        )
-        return profile
+        return get_object_or_404(BusinessProfile, user=self.request.user)
 
 
 class INNVerificationView(generics.GenericAPIView):
