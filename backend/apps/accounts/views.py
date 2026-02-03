@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework_simplejwt.views import TokenObtainPairView
 from django.utils import timezone
+from django.shortcuts import get_object_or_404
 
 from .models import User, Region, BusinessProfile
 from .serializers import (
@@ -74,21 +75,14 @@ class BusinessProfileView(generics.RetrieveUpdateAPIView):
     """
     API endpoint for business profile.
     GET /api/v1/users/me/business/ - Get business profile
-    POST /api/v1/users/me/business/ - Create/update business profile
+    PATCH /api/v1/users/me/business/ - Update business profile
     """
     serializer_class = BusinessProfileSerializer
     permission_classes = [IsAuthenticated]
     
     def get_object(self):
-        profile, created = BusinessProfile.objects.get_or_create(
-            user=self.request.user,
-            defaults={
-                'inn': '',
-                'company_name': '',
-                'legal_address': ''
-            }
-        )
-        return profile
+        # Security: Do not use get_or_create to prevent DoS via duplicate empty INNs
+        return get_object_or_404(BusinessProfile, user=self.request.user)
 
 
 class INNVerificationView(generics.GenericAPIView):
@@ -118,6 +112,13 @@ class INNVerificationView(generics.GenericAPIView):
             return Response({
                 'error': 'ИНН не найден в системе Soliq.uz'
             }, status=status.HTTP_404_NOT_FOUND)
+
+        # Security: Check if INN is already claimed by another user
+        existing_profile = BusinessProfile.objects.filter(inn=inn).exclude(user=request.user).first()
+        if existing_profile:
+            return Response({
+                'error': 'Этот ИНН уже зарегистрирован за другим пользователем.'
+            }, status=status.HTTP_409_CONFLICT)
         
         # Update or create business profile
         profile, created = BusinessProfile.objects.update_or_create(
