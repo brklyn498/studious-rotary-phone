@@ -6,6 +6,7 @@ from rest_framework import viewsets, generics, status, throttling
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework_simplejwt.views import TokenObtainPairView
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from .models import User, Region, BusinessProfile
@@ -80,15 +81,7 @@ class BusinessProfileView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticated]
     
     def get_object(self):
-        profile, created = BusinessProfile.objects.get_or_create(
-            user=self.request.user,
-            defaults={
-                'inn': '',
-                'company_name': '',
-                'legal_address': ''
-            }
-        )
-        return profile
+        return get_object_or_404(BusinessProfile, user=self.request.user)
 
 
 class INNVerificationView(generics.GenericAPIView):
